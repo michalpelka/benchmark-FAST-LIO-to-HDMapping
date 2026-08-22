@@ -1,0 +1,38 @@
+common:
+    lid_topic:  "/hesai/pandar"      # raw Hesai topic - read natively, see patches/fast_lio_hesai_support.patch
+    imu_topic:  "/alphasense_driver_ros/imu"
+    time_sync_en: false              # stamps already share a clock
+    time_offset_lidar_to_imu: 0.0
+
+preprocess:
+    lidar_type: 5                    # HESAI, added to FAST_LIO's LID_TYPE enum by patches/fast_lio_hesai_support.patch
+    scan_line: 64                    # ring 0..63
+    scan_rate: 10                    # 10.02 Hz measured
+    timestamp_unit: 0                # seconds -> x1000 into ms; hesai_handler always uses the real per-point
+                                      # timestamp field (absolute epoch), never the yaw-based fallback estimate
+    blind: 0.5                       # sensor returns from 0.10 m; drop the near shell
+
+mapping:
+    acc_cov: 0.1
+    gyr_cov: 0.1
+    b_acc_cov: 0.0001
+    b_gyr_cov: 0.0001
+    fov_degree: 180
+    det_range: 60.0                  # max observed range 59.94 m
+    extrinsic_est_en: false
+    # TODO(blocker): identity is wrong here - pandar and imu_sensor_frame are physically
+    # separated on the rig, and no /tf or /tf_static is recorded in the bag to derive this
+    # from. Replace with the real rig calibration before reporting any benchmark numbers.
+    # As a stopgap only, extrinsic_est_en: true with a hand-measured translation converges
+    # on a well-excited sequence.
+    extrinsic_T: [ 0.0, 0.0, 0.0 ]
+    extrinsic_R: [1, 0, 0, 0, 1, 0, 0, 0, 1]
+
+publish:
+    path_en: false
+    scan_publish_en: true
+    dense_publish_en: true           # HDMapping converter wants full density
+    scan_bodyframe_pub_en: true
+
+pcd_save:
+    pcd_save_en: false               # the .laz converter replaces this

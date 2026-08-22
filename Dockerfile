@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl gnupg2 lsb-release software-properties-common \
-    build-essential git cmake \
+    build-essential git cmake patch \
     python3-pip \
     libceres-dev libeigen3-dev \
     libpcl-dev \
@@ -40,6 +40,13 @@ RUN git clone https://github.com/Livox-SDK/Livox-SDK.git && \
 WORKDIR /ros_ws
 
 COPY ./src ./src
+COPY ./patches ./patches
+
+# Teach FAST_LIO (pinned submodule, kept as-is in git) to read Hesai Pandar clouds
+# natively - see patches/fast_lio_hesai_support.patch for what this adds and why.
+RUN test -f src/FAST_LIO/src/preprocess.h || \
+    (echo "src/FAST_LIO is empty - clone this repo with --recursive / run 'git submodule update --init --recursive' first" && exit 1)
+RUN cd src/FAST_LIO && patch -p1 < ../../patches/fast_lio_hesai_support.patch
 
 RUN source /opt/ros/noetic/setup.bash && \
     catkin_make
